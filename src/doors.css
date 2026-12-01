@@ -1,0 +1,146 @@
+/* ===================== Puertas ===================== */
+.doors { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-flow: dense; gap: 10px; }
+.door {
+  --door: #c0392b; --door-soft: #fbe9e7; --door-ink: #fff;
+  aspect-ratio: 1; border: none; padding: 0; background: none; cursor: pointer; perspective: 700px;
+  transition: transform .2s;
+}
+.door.wide { grid-column: span 2; aspect-ratio: 2.1 / 1; }
+.door.big { grid-column: span 2; grid-row: span 2; aspect-ratio: 1; }
+.door.mini { width: 64px; height: 64px; flex-shrink: 0; cursor: default; }
+.door:hover:not(.locked):not(.mini) { transform: translateY(-2px) rotate(-1deg); }
+
+.door-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; transform-origin: left; }
+.door.open .door-inner { transform: rotateY(-155deg); }
+.door-front, .door-back {
+  position: absolute; inset: 0; border-radius: 12px; display: grid; place-items: center; backface-visibility: hidden;
+}
+.door-front {
+  background-color: var(--door); color: var(--door-ink);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.18), 0 4px 10px rgba(0,0,0,.14);
+}
+.door-back {
+  background: var(--door-soft); transform: rotateY(180deg); font-size: 1.7rem;
+  border: 2px dashed color-mix(in srgb, var(--door) 45%, transparent);
+}
+.door.big .door-back { font-size: 3rem; }
+.door-lock { position: absolute; bottom: 4px; right: 6px; font-size: .7rem; opacity: .85; }
+.door.locked .door-front { filter: saturate(.6) brightness(.9); }
+.door.shake { animation: shake .45s; }
+@keyframes shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+
+/* Números */
+.door-num { position: relative; z-index: 1; font-weight: 700; line-height: 1; text-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.num-serif .door-num { font-family: 'Fraunces', Georgia, serif; font-size: clamp(1.2rem, 2.6vw, 1.7rem); }
+.num-script .door-num { font-family: 'Caveat', cursive; font-size: clamp(1.6rem, 3.4vw, 2.3rem); }
+.num-badge .door-num {
+  font-family: 'Inter', sans-serif; font-size: clamp(.95rem, 2vw, 1.2rem); text-shadow: none;
+  background: #fff; color: var(--door-badge); width: 2.1em; height: 2.1em; border-radius: 50%;
+  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.2);
+}
+.door.big .door-num { font-size: clamp(2.4rem, 6vw, 3.6rem); }
+.door.big.num-badge .door-num { font-size: clamp(1.4rem, 3vw, 2rem); }
+.door.mini .door-num { font-size: 1.1rem; }
+
+/* Estampados (se aplican a .door-front y a la banda del modal) */
+.pat-liso .door-front, .modal-band.pat-liso {
+  box-shadow: inset 0 0 0 5px var(--door), inset 0 0 0 7px rgba(255, 215, 120, .85), 0 4px 10px rgba(0,0,0,.14);
+}
+.pat-rayas .door-front, .modal-band.pat-rayas {
+  background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 7px, transparent 7px 15px);
+}
+.pat-lunares .door-front, .modal-band.pat-lunares {
+  background-image: radial-gradient(rgba(255,255,255,.3) 2.5px, transparent 3px);
+  background-size: 14px 14px;
+}
+.pat-cuadros .door-front, .modal-band.pat-cuadros {
+  background-image:
+    linear-gradient(90deg, rgba(255,255,255,.13) 50%, transparent 50%),
+    linear-gradient(rgba(255,255,255,.13) 50%, transparent 50%);
+  background-size: 18px 18px;
+}
+.pat-estrellas .door-front, .modal-band.pat-estrellas {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M7 3l1.2 2.6L11 6l-2 2 .5 2.8L7 9.5 4.5 10.8 5 8 3 6l2.8-.4z' fill='%23fff' fill-opacity='.35'/%3E%3Cpath d='M21 16l.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3z' fill='%23fff' fill-opacity='.25'/%3E%3C/svg%3E");
+}
+.pat-copos .door-front, .modal-band.pat-copos {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg stroke='%23fff' stroke-opacity='.35' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M9 3v12M3 9h12M4.8 4.8l8.4 8.4M13.2 4.8l-8.4 8.4'/%3E%3Cpath d='M26 21v8M22 25h8M23.2 22.2l5.6 5.6M28.8 22.2l-5.6 5.6' stroke-opacity='.22'/%3E%3C/g%3E%3C/svg%3E");
+}
+.pat-lazo .door-front, .modal-band.pat-lazo {
+  background-image:
+    linear-gradient(90deg, transparent calc(50% - 6px), #e7b84f calc(50% - 6px), #f4d27f 50%, #e7b84f calc(50% + 6px), transparent calc(50% + 6px)),
+    linear-gradient(transparent calc(50% - 6px), #e7b84f calc(50% - 6px), #f4d27f 50%, #e7b84f calc(50% + 6px), transparent calc(50% + 6px));
+}
+.pat-zigzag .door-front, .modal-band.pat-zigzag {
+  background-image:
+    linear-gradient(135deg, rgba(255,255,255,.16) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255,255,255,.16) 25%, transparent 25%);
+  background-size: 18px 18px;
+  background-position: -9px 0, -9px 0;
+}
+
+/* Elegir estilo en el editor */
+.door-style { display: grid; grid-template-columns: auto 1fr 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 14px; }
+.door-style label { margin-bottom: 0; }
+.dice { font-size: 1.3rem; padding: 6px 10px; }
+.settings-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 860px) {
+  .door-style { grid-template-columns: auto 1fr 1fr; }
+}
+
+/* ===================== Modal del día ===================== */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(30, 15, 10, .55); display: grid; place-items: center;
+  padding: 16px; z-index: 50; animation: fade .2s;
+}
+.modal {
+  position: relative; background: #fff; border-radius: 22px; max-width: 560px; width: 100%;
+  animation: pop .3s cubic-bezier(.2,1.4,.4,1); max-height: 90vh; overflow: auto; text-align: left;
+}
+.modal-band {
+  position: relative; background-color: var(--door); color: var(--door-ink);
+  padding: 22px 24px 18px; display: grid; justify-items: center; gap: 2px;
+  border-radius: 22px 22px 0 0;
+}
+.modal-band-emoji { font-size: 2.8rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,.25)); }
+.modal-band-day {
+  font: 700 1.15rem 'Fraunces', serif; background: rgba(0,0,0,.22); color: #fff;
+  padding: 3px 14px; border-radius: 99px;
+}
+.modal-close {
+  position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.9); border: none; font-size: 1.4rem; line-height: 1; cursor: pointer; color: #333;
+}
+.modal-content { padding: 8px 24px 24px; }
+.modal-title { text-align: center; margin: 14px 0 4px; font-size: 1.5rem; color: var(--accent); }
+
+.media-field { margin-bottom: 14px; display: grid; gap: 6px; }
+.media-row { display: flex; gap: 10px; align-items: center; }
+.media-thumb { width: 64px; height: 80px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #f3ece5; }
+.media-thumb.empty { display: grid; place-items: center; font-size: 1.5rem; border: 1px dashed var(--border); }
+.media-buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.file-btn { margin: 0; flex-direction: row; font-weight: 600; }
+.media-missing { display: grid; place-items: center; min-height: 140px; border-radius: 12px; background: #f3ece5; color: var(--muted); font-size: .9rem; }
+.warn { font-size: .85rem; background: #fff4e0; border: 1px solid #f0d49a; color: #7a5200; border-radius: 10px; padding: 8px 12px; }
+
+/* Arrastrar y soltar */
+.drag-handle {
+  border: none; background: none; cursor: grab; color: var(--muted); font-size: 1.1rem; line-height: 1;
+  padding: 4px 6px; border-radius: 6px; touch-action: none;
+}
+.drag-handle:hover { background: var(--soft); color: var(--accent); }
+.drag-handle:active { cursor: grabbing; }
+.dragging { box-shadow: 0 12px 30px rgba(60, 30, 20, .22); opacity: .95; }
+.block-editor-head { gap: 4px; }
+.block-editor-head .block-editor-title { flex: 1; }
+.list-item-title { display: flex; align-items: center; gap: 2px; }
+.media-inputs { flex: 1; display: grid; gap: 6px; justify-items: start; min-width: 0; }
+
+.list-head-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.import-btn { margin: 0; flex-direction: row; font-weight: 600; }
+
+@media (max-width: 480px) {
+  .doors { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .door-style { grid-template-columns: auto 1fr; }
+  .door-style label:last-child { grid-column: 1 / -1; }
+  .modal-content { padding: 4px 16px 18px; }
+}
