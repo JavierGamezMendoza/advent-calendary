@@ -10,8 +10,8 @@
 .door.mini { width: 64px; height: 64px; flex-shrink: 0; cursor: default; }
 .door:hover:not(.locked):not(.mini) { transform: translateY(-2px) rotate(-1deg); }
 
-.door-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; transform-origin: left; }
-.door.open .door-inner { transform: rotateY(-155deg); }
+.door-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform .7s cubic-bezier(.3,1.3,.5,1); transform-style: preserve-3d; transform-origin: center; }
+.door.open .door-inner { transform: rotateY(180deg); }
 .door-front, .door-back {
   position: absolute; inset: 0; border-radius: 12px; display: grid; place-items: center; backface-visibility: hidden;
 }
