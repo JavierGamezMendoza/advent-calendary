@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Calendar, { Door } from '../components/Calendar.jsx'
 import DayModal from '../components/DayModal.jsx'
-import { countLocalMedia, isLocal, saveFile, useMediaUrl } from '../media.js'
+import { countLocalMedia, isCloud, isLocal, moveLocalToCloud, saveFile, useMediaUrl } from '../media.js'
 import { SortableItem, SortableList } from '../components/Sortable.jsx'
 import { BLOCKS, newBlock } from '../blocks/registry.js'
 import {
@@ -77,19 +77,21 @@ function MediaThumb({ kind, value }) {
 // Campo de imagen/vídeo/audio: elegir archivo del ordenador (o pegar una URL externa).
 function MediaField({ f, value, onChange }) {
   const [busy, setBusy] = useState(false)
-  const [showUrl, setShowUrl] = useState(() => !!value && !isLocal(value))
+  const [progress, setProgress] = useState(0)
+  const [showUrl, setShowUrl] = useState(() => !!value && !isLocal(value) && !isCloud(value))
 
   const pick = async (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    if (file.size > 80e6 && !confirm('El archivo pesa mucho (más de 80 MB). ¿Seguro?')) return
+    if (file.size > 150e6 && !confirm('El archivo pesa mucho (más de 150 MB). ¿Seguro?')) return
     setBusy(true)
+    setProgress(0)
     try {
-      onChange(await saveFile(file))
+      onChange(await saveFile(file, setProgress))
       setShowUrl(false)
-    } catch {
-      alert('No se pudo guardar el archivo en el navegador.')
+    } catch (err) {
+      if (err.message !== 'Subida cancelada') alert(err.message)
     } finally {
       setBusy(false)
     }
@@ -103,7 +105,7 @@ function MediaField({ f, value, onChange }) {
         <div className="media-inputs">
           <div className="media-buttons">
             <label className="btn btn-small btn-ghost file-btn">
-              {busy ? 'Guardando…' : value ? '📁 Cambiar archivo' : '📁 Elegir archivo'}
+              {busy ? `Subiendo… ${Math.round(progress)}%` : value ? '📁 Cambiar archivo' : '📁 Elegir archivo'}
               <input type="file" accept={ACCEPT[f.m]} onChange={pick} hidden disabled={busy} />
             </label>
             {value && (
@@ -226,6 +228,7 @@ export default function Editor({ id }) {
   const [copied, setCopied] = useState(false)
   const [picker, setPicker] = useState(false)
   const [previewDay, setPreviewDay] = useState(null)
+  const [moving, setMoving] = useState('')
 
   useEffect(() => {
     if (cal) saveCalendar(cal)
@@ -262,6 +265,19 @@ export default function Editor({ id }) {
     })
 
   const generate = async () => setLink(await shareUrl(cal))
+
+  const toCloud = async () => {
+    const total = countLocalMedia(cal)
+    setMoving(`Subiendo 0/${total}…`)
+    try {
+      const next = await moveLocalToCloud(cal, (n) => setMoving(`Subiendo ${n}/${total}…`))
+      setCal(next)
+    } catch (err) {
+      if (err.message !== 'Subida cancelada') alert(err.message)
+    } finally {
+      setMoving('')
+    }
+  }
   const copy = async () => {
     await navigator.clipboard.writeText(link)
     setCopied(true)
@@ -460,14 +476,16 @@ export default function Editor({ id }) {
                 El contenido va dentro del enlace ({(link.length / 1024).toFixed(1)} KB). Si cambias algo, genera
                 el enlace de nuevo.
               </span>
-              {countLocalMedia(cal) > 0 && (
-                <span className="warn">
-                  ⚠️ Este calendario tiene {countLocalMedia(cal)} archivo(s) subidos desde tu ordenador. Se guardan
-                  solo en este navegador y no viajan dentro del enlace: quien lo abra en otro dispositivo verá
-                  «Foto no disponible».
-                </span>
-              )}
             </>
+          )}
+          {countLocalMedia(cal) > 0 && (
+            <div className="warn">
+              ⚠️ {countLocalMedia(cal)} archivo(s) están guardados solo en este navegador y no se verán desde el
+              enlace.{' '}
+              <button className="btn btn-small" onClick={toCloud} disabled={!!moving}>
+                {moving || '☁️ Subirlos a la nube'}
+              </button>
+            </div>
           )}
         </div>
       </section>

@@ -28,6 +28,7 @@ async function run(mode, fn) {
 const randomId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 
 export const isLocal = (s) => typeof s === 'string' && s.startsWith('idb:')
+export const isCloud = (s) => typeof s === 'string' && /\.blob\.vercel-storage\.com\//.test(s)
 
 export async function putBlob(blob) {
   const id = randomId()
@@ -51,8 +52,80 @@ async function shrinkImage(file, max = 1600, quality = 0.85) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
 }
 
-export async function saveFile(file) {
-  return putBlob(await shrinkImage(file))
+/* ---------- Nube (Vercel Blob) ---------- */
+
+const PW_KEY = 'abre-diciembre:upload-password'
+const getPassword = () => {
+  try {
+    return localStorage.getItem(PW_KEY) || ''
+  } catch {
+    return ''
+  }
+}
+const setPassword = (p) => {
+  try {
+    if (p) localStorage.setItem(PW_KEY, p)
+    else localStorage.removeItem(PW_KEY)
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+export const forgetUploadPassword = () => setPassword('')
+
+// Sube un archivo a Vercel Blob y devuelve su URL pública (https://…).
+export async function uploadToCloud(blob, onProgress) {
+  let pw = getPassword()
+  if (!pw) {
+    pw = prompt('Contraseña de subida de fotos:') || ''
+    if (!pw) throw new Error('Subida cancelada')
+    setPassword(pw) // para que las subidas en paralelo no la vuelvan a pedir
+  }
+  const ext = ((blob.type || '').split('/')[1] || 'bin').replace('jpeg', 'jpg').replace(/[^a-z0-9]/gi, '')
+  const { upload } = await import('@vercel/blob/client')
+  try {
+    const res = await upload(`calendario/${randomId()}.${ext}`, blob, {
+      access: 'public',
+      handleUploadUrl: '/api/upload',
+      clientPayload: pw,
+      contentType: blob.type || undefined,
+      multipart: blob.size > 20e6,
+      onUploadProgress: onProgress ? (p) => onProgress(p.percentage) : undefined,
+    })
+    setPassword(pw)
+    return res.url
+  } catch (err) {
+    // Si el servidor rechaza la contraseña, se olvida para pedirla de nuevo la próxima vez
+    setPassword('')
+    throw new Error(`No se pudo subir a la nube (${err.message}). Revisa la contraseña de subida.`)
+  }
+}
+
+// Archivo elegido en el editor: se reduce, se sube a la nube y, si falla,
+// se ofrece guardarlo solo en este navegador.
+export async function saveFile(file, onProgress) {
+  const blob = await shrinkImage(file)
+  try {
+    return await uploadToCloud(blob, onProgress)
+  } catch (err) {
+    if (confirm(`${err.message}\n\n¿Guardarlo solo en este navegador? (no se verá desde el enlace)`)) {
+      return putBlob(blob)
+    }
+    throw err
+  }
+}
+
+// Sube a la nube todos los archivos locales (idb:…) de un calendario.
+export async function moveLocalToCloud(cal, onStep) {
+  let done = 0
+  return mapStrings(cal, async (s) => {
+    if (!isLocal(s)) return s
+    const b = await getBlob(s).catch(() => null)
+    if (!b) return s
+    const url = await uploadToCloud(b)
+    onStep?.(++done)
+    return url
+  })
 }
 
 /* ---------- Mostrar ---------- */
@@ -110,8 +183,21 @@ export const embedMedia = (cal) =>
     return b ? blobToDataUrl(b) : ''
   })
 
-// data:… -> idb:…  (al importar)
-export const storeEmbedded = (cal) =>
-  mapStrings(cal, async (s) => (s.startsWith('data:') ? putBlob(await (await fetch(s)).blob()) : s))
+// data:… -> URL en la nube (o idb:… si la nube no está disponible)  (al importar)
+export const storeEmbedded = (cal) => {
+  let cloud = true // al primer fallo deja de intentarlo y guarda el resto en local
+  return mapStrings(cal, async (s) => {
+    if (!s.startsWith('data:')) return s
+    const blob = await (await fetch(s)).blob()
+    if (cloud) {
+      try {
+        return await uploadToCloud(blob)
+      } catch {
+        cloud = false
+      }
+    }
+    return putBlob(blob)
+  })
+}
 
 export const countLocalMedia = (cal) => (JSON.stringify(cal).match(/"idb:/g) || []).length
