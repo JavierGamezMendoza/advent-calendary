@@ -10,15 +10,21 @@ App en React + Vite para configurar calendarios de adviento digitales para tu pa
   texto, carta, foto con pie, galería carrusel, antes/después, GIF, vídeo, audio, YouTube, TikTok,
   Spotify, Apple Music, vale canjeable, quiz de pareja, puzle con foto, mapa de lugares,
   motivos por los que te quiero, sobres «Ábrelo cuando…», cuenta atrás y enlace con tarjeta.
-- Las fotos y vídeos se eligen desde el ordenador y se guardan en el navegador (IndexedDB).
-- El calendario se comparte con un enlace que lleva el contenido comprimido dentro.
+- Las fotos, vídeos y audios se eligen desde el ordenador y se suben a **Vercel Blob**
+  (si la nube falla, se guardan en el navegador y se pueden subir después).
+- El calendario se comparte con un enlace que lleva el contenido comprimido dentro; las fotos van como URLs públicas.
 
-> Los archivos subidos desde el ordenador no viajan dentro del enlace: solo se ven en el navegador donde se crearon.
+## Despliegue
 
-## Uso
+Producción: https://advent-calendary.vercel.app. Cada push a `main` se despliega automáticamente en Vercel.
+
+- `api/upload.js`: función que firma las subidas directas a Blob. Solo lo hace con la contraseña correcta.
+- Variables de entorno en Vercel: `BLOB_READ_WRITE_TOKEN` (la crea el Blob store) y `UPLOAD_PASSWORD`.
+
+## Uso en local
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173
+npm run dev     # http://localhost:5173  (/api se redirige a producción)
 npm run build   # genera dist/
 ```
